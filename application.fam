@@ -1,0 +1,98 @@
+App(
+    appid="flipiam",
+    name="FlipIAM",
+    apptype=FlipperAppType.EXTERNAL,
+    entry_point="flipiam_app",
+    stack_size=5 * 1024,
+    fap_category="USB",
+    fap_description="FlipIAM 1.0.0 - Universal identity and access management",
+    fap_author="Nullmess",
+    fap_version=(1, 0),
+    fap_icon="assets/flipiam_icon.png",
+    sources=["src/portable.c", "src/ccid.c", "src/challenge.c", "src/crypto.c", "src/flipiam.c", "src/runtime/handoff.c", "src/keyboard.c", "src/modules.c", "src/oath_uri.c", "src/modules/store_core.c", "src/yubico.c", "src/backends/weave/*.c"],
+)
+
+App(
+    appid="flipiam_fido",
+    apptype=FlipperAppType.PLUGIN,
+    entry_point="flipiam_fido_ep",
+    requires=["flipiam"],
+    sources=["src/portable.c", "src/fido.c", "src/ctaphid.c", "src/ctapble.c", "src/ctapnfc.c", "src/modules/fido_entry.c", "src/modules/fido_transport.c", "src/modules/fido_store_code.c"],
+    fal_embedded=True,
+)
+
+App(
+    appid="flipiam_cards",
+    apptype=FlipperAppType.PLUGIN,
+    entry_point="flipiam_cards_ep",
+    requires=["flipiam"],
+    sources=["src/portable.c", "src/pki.c", "src/piv.c", "src/openpgp.c", "src/modules/cards_entry.c", "src/modules/card_route.c", "src/modules/rsa_store_code.c"],
+    fal_embedded=True,
+)
+
+App(
+    appid="flipiam_backup",
+    apptype=FlipperAppType.PLUGIN,
+    entry_point="flipiam_backup_ep",
+    requires=["flipiam"],
+    sources=["src/portable.c", "src/modules/backup_entry.c", "src/modules/backup_code.c"],
+    fal_embedded=True,
+)
+
+App(
+    appid="flipiam_companion",
+    apptype=FlipperAppType.PLUGIN,
+    entry_point="flipiam_companion_ep",
+    requires=["flipiam"],
+    sources=["src/portable.c", "src/modules/companion_entry.c"],
+    fal_embedded=True,
+)
+
+App(
+    appid="flipiam_ui",
+    apptype=FlipperAppType.PLUGIN,
+    entry_point="flipiam_ui_ep",
+    requires=["flipiam"],
+    sources=["src/portable.c", "src/modules/ui_entry.c"],
+    fal_embedded=True,
+)
+
+# Embarqué ds le build scellé, pas installé à part
+App(
+    appid="flipiam_fido_runtime",
+    name="FlipIAM",
+    apptype=FlipperAppType.EXTERNAL,
+    entry_point="flipiam_fido_runtime_app",
+    stack_size=5 * 1024,
+    fap_category="USB",
+    fap_description="FlipIAM - Exclusive FIDO runtime",
+    fap_author="Nullmess",
+    fap_version=(1, 0),
+    fap_icon="assets/flipiam_icon.png",
+    sources=["src/portable.c", "src/runtime/fido_runtime.c", "src/runtime/store.c", "src/crypto.c", "src/runtime/fido.c", "src/ctaphid.c", "src/ctapble.c", "src/ctapnfc.c", "src/runtime/fido_store_code.c", "src/backends/weave/*.c"],
+)
+
+# Provisioning exclusif avec le moteur Cards listener complet
+App(
+    appid="flipiam_card_setup",
+    apptype=FlipperAppType.PLUGIN,
+    entry_point="flipiam_card_setup_ep",
+    requires=["flipiam"],
+    sources=["src/portable.c", "src/pki.c", "src/modules/card_setup_entry.c", "src/modules/rsa_store_code.c"],
+    fal_embedded=True,
+)
+
+# CCID listener scellé et différé, jamais ac le FAP management
+App(
+    appid="flipiam_card_runtime",
+    name="FlipIAM",
+    apptype=FlipperAppType.EXTERNAL,
+    entry_point="flipiam_card_runtime_app",
+    stack_size=5 * 1024,
+    fap_category="USB",
+    fap_description="FlipIAM - Exclusive CCID runtime",
+    fap_author="Nullmess",
+    fap_version=(1, 0),
+    fap_icon="assets/flipiam_icon.png",
+    sources=["src/portable.c", "src/runtime/card_runtime.c", "src/runtime/card_store.c", "src/crypto.c", "src/pki.c", "src/piv.c", "src/openpgp.c", "src/ccid.c", "src/challenge.c", "src/modules/rsa_store_code.c", "src/backends/weave/*.c"],
+)

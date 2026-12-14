@@ -1,0 +1,13 @@
+Upstream: https://github.com/Nullmess/Weave
+Source snapshot: Weave 1.0.8
+SDK F7: 89.7; Network 4; Security 4; USB 3; Permissions 3; Platform 1; Keystore 1; BLE 3; NFC 2
+License: GPL-3.0-or-later (see root LICENSE)
+
+ce2d4e98204cf1f54cdb8ae29e3b1f8e3445586d7b7583e0a18bc447baefebeb  include/weave/weave.h
+cff7251b712c8042ea6c2b9859d75ca1ea9ecf7f2584084b8660e78de9a25e73  include/weave/weave_ble.h
+b1c7ff304b5fa871ef18991f3263c6223d5d58b587f2f3c3890ef0da67aa8e0f  include/weave/weave_keystore.h
+f4d54fdf6b4fd5a016b549e5a671890b4842fd4dcdce747b1a1bb22cb2d33fdd  include/weave/weave_nfc.h
+1bfb31ef16724e8d09a54802457532e6f1b7812b20db4d0a79fb5f1ee1685ed5  include/weave/weave_permissions.h
+46fa08079466476c5f70a8187ca613077587f7d8671dfe35978bc460c067408a  include/weave/weave_platform.h
+66afe67353d41235b8fe887c2fce38987f7046010b83f826c0f5ae21f4f55abe  include/weave/weave_security.h
+27de03d9bb89c45924df9be81671d1aa26b0200c60c1184130a8ed860c351551  include/weave/weave_usb.h

@@ -1,0 +1,11 @@
+.ufbt/
+.build/
+build/
+dist/
+__pycache__/
+*.fap
+*.fal
+.venv/
+.sconsign.dblite
+.sconsign.tmp
+*.elf

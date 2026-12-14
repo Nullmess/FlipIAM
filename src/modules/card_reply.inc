@@ -1,0 +1,5 @@
+        if(a->broker_active&&j->operation==PinCard&&a->card&&a->card->ccid.pending&&!__atomic_load_n(&j->cancelled,__ATOMIC_RELAXED)&&j->result==FI_OK&&j->reply_size){
+            if((j->key_kind==FI_PIV||j->key_kind==FI_PKI)&&j->key_algorithm){uint8_t chunk[FI_CARD_APDU_MAX];size_t count=fi_piv_rsa_reply(a->card->slots[a->card->role].piv,j->reply,j->reply_size,j->card_le,chunk);if(j->key_role==FI_PIV_9D&&count>2){a->card->private_response=true;a->card->response_started=milliseconds(a);}fi_ccid_reply(&a->card->ccid,chunk,count);fi_wipe(chunk,sizeof chunk);}
+            else if(j->key_kind==FI_OPENPGP&&j->key_algorithm>=FI_RSA_2048){uint8_t chunk[FI_CARD_APDU_MAX];size_t count=fi_openpgp_rsa_reply(a->card->slots[a->card->role].pgp,j->reply,j->reply_size,j->card_le,chunk);if(j->key_role==FI_PGP_DEC&&count>2){a->card->private_response=true;a->card->response_started=milliseconds(a);}fi_ccid_reply(&a->card->ccid,chunk,count);fi_wipe(chunk,sizeof chunk);}
+            else fi_ccid_reply(&a->card->ccid,j->reply,j->reply_size);
+        }

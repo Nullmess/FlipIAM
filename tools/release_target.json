@@ -1,0 +1,58 @@
+{
+  "version": "1.0.0",
+  "scope": "Portable IAM authenticator and credential manager; not an IdP, directory, SSH client or SSO server",
+  "policy": [
+    "Six numeric PIN digits including leading zeros; progressive delay, no auto-wipe",
+    "Same source PIN for encrypted backups; Merge/Replace; protocol-specific key portability",
+    "Physical confirmation and fresh scoped PIN for external private operations; no remote PIN disclosure",
+    "Explicitly disclose offline exhaustive guessing risk of portable six-digit PIN backups"
+  ],
+  "acceptance_criteria": [
+    "All IAM families are operational",
+    "All selected cryptographic algorithms are integrated",
+    "Real external clients are compatible"
+  ],
+  "family_requirements": {
+    "FIDO": [
+      "U2F/CTAP1, FIDO2/WebAuthn, resident and nonresident ES256/Ed25519",
+      "Credential management, PIN/UV, credProtect, hmac-secret, credBlob, largeBlob, authenticator configuration compatible with profile policy",
+      "USB/NFC/BLE, actual browser/libfido2 clients, cancellation and isolation"
+    ],
+    "OATH": [
+      "HOTP/TOTP SHA1/SHA256/SHA512 where standard permits, URI/QR/manual provisioning",
+      "USB typing, counters, clock handling, client interoperability"
+    ],
+    "OTP": [
+      "Static password, Yubico OTP with external validator, HMAC-SHA1 host challenge-response",
+      "Secure provisioning, confirmation and counter recovery"
+    ],
+    "PIV": [
+      "Independent slots 9A/9C/9D/9E, P-256 and RSA, certificates and key agreement",
+      "PC/SC APDUs, PIN/PUK/reset reconciled with local policy, real clients"
+    ],
+    "OPENPGP": [
+      "Independent signature/decryption/authentication keys, P-256/Ed25519/RSA as supported by card specification",
+      "Card objects, PIN/admin/reset policy, GnuPG interoperability"
+    ],
+    "SSH": [
+      "ES256/Ed25519 security keys, standalone agent, classical P-256/Ed25519/RSA, multiple keys in a profile, SSH user certificates",
+      "Real OpenSSH authentication; no client/terminal; protocol-specific key export policy"
+    ],
+    "PKI": [
+      "Key generation, CSR, certificate import/export, key binding, chain/expiry/revocation verification and authorized external signing",
+      "Real clients and key usage coverage"
+    ],
+    "VAULT": [
+      "Encrypted CRUD, confirmed reveal and typing, isolation"
+    ],
+    "BACKUP": [
+      "Encrypted export, Merge/Replace, migration, conflict and interruption recovery",
+      "Anti-rollback for mutable data, portability policy and residual offline PIN risk"
+    ],
+    "BROKER": [
+      "Scoped consent/PIN, profile/key/operation/channel binding, expiry, cancellation, secret wiping",
+      "Auto-lock, disconnect, concurrent requests, on-demand modules"
+    ]
+  },
+  "release_rule": "All three acceptance criteria must be satisfied with evidence. Host tests alone do not establish actual external client compatibility."
+}
