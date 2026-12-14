@@ -1,0 +1,119 @@
+name: FlipIAM Latest Release Build
+run-name: FlipIAM Latest Release Build
+
+# MAJ manuelle de la dernière release existante
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flipiam-release-assets-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      id: ${{ steps.release.outputs.id }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read version and locate the most recently created release
+        id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^#define FLIPIAM_VERSION "\([0-9.]*\)"$/\1/p' src/flipiam.c)
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::FLIPIAM_VERSION not found in src/flipiam.c"
+            exit 1
+          fi
+          # Dernière release par ID, drafts et préreleases inclus
+          releases=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100")
+          latest=$(jq -ec 'if length == 0 then error("No GitHub release exists") else max_by(.id) end' <<< "$releases")
+          tag=$(jq -er '.tag_name' <<< "$latest")
+          id=$(jq -er '.id' <<< "$latest")
+          if [[ "$tag" != "v${version}" && "$tag" != "$version" ]]; then
+            echo "::error::Newest release has tag '$tag'; expected 'v${version}' or '${version}'. Create the correct release manually first."
+            exit 1
+          fi
+          if [[ $(jq -r '.immutable // false' <<< "$latest") == true ]]; then
+            echo "::error::The existing release '$tag' is immutable; its assets cannot be replaced."
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Targeting existing release: $tag (ID $id)"
+
+  fap:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore uFBT SDK and toolchain cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            .ufbt
+            ~/.ufbt
+          key: flipiam-ufbt-${{ runner.os }}-${{ hashFiles('tools/sdk/*.zip', 'tools/host_build.py') }}
+      - name: Build FAP with the bundled SDK
+        run: python fbt.py build
+      - name: Name release asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s build/flipiam.fap
+          mkdir -p release
+          cp build/flipiam.fap "release/FlipIAM-${{ needs.preflight.outputs.version }}.fap"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fap
+          path: release/*.fap
+          if-no-files-found: error
+
+  publish:
+    needs: [preflight, fap]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: fap
+          path: release
+      - name: Replace FAP in existing release only
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TARGET_TAG: ${{ needs.preflight.outputs.tag }}
+          TARGET_ID: ${{ needs.preflight.outputs.id }}
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          set -euo pipefail
+          # Vérif de l'ID avant upload
+          current_id=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TARGET_TAG}" --jq '.id')
+          if [[ "$current_id" != "$TARGET_ID" ]]; then
+            echo '::error::Release changed during the build; refusing to upload assets.'
+            exit 1
+          fi
+          file="release/FlipIAM-${VERSION}.fap"
+          test -s "$file"
+          gh release upload "$TARGET_TAG" "$file" --clobber
+          # Supprime les anciens FAP FlipIAM, autres pièces jointes gardées
+          while IFS= read -r asset; do
+            if [[ "$asset" =~ ^FlipIAM-[0-9]+\.[0-9]+\.[0-9]+\.fap$ && "$asset" != "${file##*/}" ]]; then
+              gh release delete-asset "$TARGET_TAG" "$asset" --yes
+            fi
+          done < <(gh release view "$TARGET_TAG" --json assets --jq '.assets[].name')
+          echo "Updated existing release $TARGET_TAG with FlipIAM $VERSION FAP."
